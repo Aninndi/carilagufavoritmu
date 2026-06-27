@@ -17,16 +17,17 @@
     </p>
 
     <form id="searchForm">
+
         <input
             type="text"
             id="keyword"
-            placeholder="Contoh: Taylor Swift atau Love Story"
-            required
-        >
+            placeholder="Contoh: Love Story Taylor Swift"
+            required>
 
         <button type="submit">
             Cari
         </button>
+
     </form>
 
     <div class="results" id="results"></div>
@@ -34,6 +35,7 @@
 </div>
 
 <script>
+
 const form = document.getElementById("searchForm");
 const results = document.getElementById("results");
 
@@ -43,66 +45,107 @@ form.addEventListener("submit", async function(e){
 
     const keyword = document.getElementById("keyword").value.trim();
 
-    if(keyword === "") return;
+    if(keyword==="") return;
 
-    results.innerHTML = "<p>Sedang mencari...</p>";
+    results.innerHTML="<p>Sedang mencari...</p>";
 
     try{
 
         const response = await fetch(
-            `https://itunes.apple.com/search?term=${encodeURIComponent(keyword)}&limit=20`
+            `https://itunes.apple.com/search?term=${encodeURIComponent(keyword)}&entity=song&limit=30`
         );
 
         const data = await response.json();
 
-        if(data.resultCount > 0){
+        if(data.resultCount>0){
 
-            let html = "";
+            const keywordLower=keyword.toLowerCase();
 
-            data.results.forEach(song=>{
+            let songs=data.results.filter(song=>
 
-                html += `
-                    <div class="card">
+                song.wrapperType==="track" &&
+                song.kind==="song"
 
-                        <img src="${song.artworkUrl100}" alt="cover">
+            );
 
-                        <h3>${song.trackName || "-"}</h3>
+            songs.sort((a,b)=>{
 
-                        <p>🎤 ${song.artistName || "-"}</p>
+                const aScore=
+                    (a.trackName.toLowerCase().includes(keywordLower)?2:0)+
+                    (a.artistName.toLowerCase().includes(keywordLower)?1:0);
 
-                        <p>💿 ${song.collectionName || "-"}</p>
+                const bScore=
+                    (b.trackName.toLowerCase().includes(keywordLower)?2:0)+
+                    (b.artistName.toLowerCase().includes(keywordLower)?1:0);
 
-                        <p>🎶 ${song.primaryGenreName || "-"}</p>
+                return bScore-aScore;
 
-                        <p>📅 ${(song.releaseDate || "").substring(0,10)}</p>
-
-                    </div>
-                `;
             });
 
-            results.innerHTML = html;
+            if(songs.length===0){
+
+                results.innerHTML=`
+                    <div class="notfound">
+                        Lagu tidak ditemukan.
+                    </div>
+                `;
+
+                return;
+
+            }
+
+            let html="";
+
+            songs.forEach(song=>{
+
+                html+=`
+
+                <div class="card">
+
+                    <img src="${song.artworkUrl100}" alt="cover">
+
+                    <h3>${song.trackName}</h3>
+
+                    <p>🎤 ${song.artistName}</p>
+
+                    <p>💿 ${song.collectionName}</p>
+
+                    <p>🎶 ${song.primaryGenreName}</p>
+
+                    <p>📅 ${song.releaseDate.substring(0,10)}</p>
+
+                </div>
+
+                `;
+
+            });
+
+            results.innerHTML=html;
 
         }else{
 
-            results.innerHTML = `
+            results.innerHTML=`
                 <div class="notfound">
                     Lagu atau penyanyi tidak ditemukan.
                 </div>
             `;
+
         }
 
     }catch(error){
 
-        results.innerHTML = `
+        console.error(error);
+
+        results.innerHTML=`
             <div class="notfound">
                 Terjadi kesalahan saat mengambil data.
             </div>
         `;
 
-        console.error(error);
     }
 
 });
+
 </script>
 
 </body>
